@@ -140,7 +140,8 @@ def erlang_c_wait(lam_h, svc_min, c):
     pc = (a**c / factorial(c)) * (c / (c - a)) / (s + (a**c / factorial(c)) * (c / (c - a)))
     return pc * svc_min / (c - a)
 
-TICKET = dict(wash=35, lube=220, addon=180, store=22.7)  # store PUBLIC (9M26 UAE basket); wash, lube, add-on ASSUMPTIONS (deck)
+TICKET = dict(wash=35, lube=207, addon=180, store=22.7)  # PUBLIC: store basket (9M26 MD&A), wash (ADNOC full-value auto wash);
+# PUBLIC-derived: lube from ADNOC price card (oil AED 79-231/4 L + AED 25 service + filter); add-on ASSUMPTION
 CONV = dict(today=0.257, plan=0.266)                      # PUBLIC c-store conversion 9M26 25.7%, FY25 26.6% (applied to car-care visitors: ASSUMPTION)
 econ = {}
 for sc_ in ("today", "plan"):

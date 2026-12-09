@@ -40,8 +40,8 @@ To re-run the model: `cd model && python3 hub_twin_model.py` (needs Python 3 and
 | Measure | Today | Plan at month 24 |
 |---|---|---|
 | Non-fuel transactions an hour | 60.2 | 69.7 (+16%) |
-| Non-fuel revenue an hour, AED | 2,545 | 3,214 (+26%) |
-| Car care share of revenue | 69% | 73% |
+| Non-fuel revenue an hour, AED | 2,500 | 3,158 (+26%) |
+| Car care share of revenue | 68% | 73% |
 | Tunnel wash load | 55% | 70% (next constraint) |
 
 Re-check all figures against ADNOC Distribution's FY 2026 results (due about 10 Feb 2027) before use.
