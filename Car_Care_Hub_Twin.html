@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Car Care Hub Twin</title>
+<meta name="claude:search" content="An interactive isometric simulation of an illustrative car care hub: cars arrive, check in, visit the store, lube bays, tyre bays, inspection lanes or a tunnel wash, then leave. Change demand, capacity, job times, conversion and prices, or load the today and 24-month plan presets, and read transactions, revenue, waits and the bottleneck. It links the site to a 12-lever transaction growth waterfall, vehicle parc views and a lever table. An operations digital twin and what-if tool.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&family=Lato:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: an interview exhibit that matches the deck, answer first, exact
+   IDEA the deck's "10% test" told through one working site: wash brings volume, lube brings value
+   PICTURE navy isometric hub (deck section colour) with cars coloured by what they buy; inputs drive it live
+   COLOUR white ground, deck navy #0f3b5f, teal #1f7f8f = volume and store, amber #e0a234 = car care value, red = risk
+   TYPE Source Serif 4 headlines (deck serif) + Lato text
+   LAYOUT laptop: answer + 4 deck cards, twin 2/3 with inputs 1/3, results strip; phone: title, twin, results, inputs */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0c1822);--card:light-dark(#edf2f5,#15283a);--ink:light-dark(#1b2a36,#e7eef3);--mute:light-dark(#5b6976,#9fb0bf);--line:light-dark(#d6dee4,#28405a);--navy:light-dark(#0f3b5f,#9cc3e6);--teal:light-dark(#1f7f8f,#4fb9c9);--amb:light-dark(#c98a1b,#f0b13e);--red:light-dark(#b8382c,#ef7064)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Lato,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Source Serif 4",Georgia,serif;color:var(--navy);letter-spacing:-.01em;line-height:1.12;margin:0;text-wrap:balance}
+h2{font-size:clamp(23px,2.4vw,30px);margin-bottom:6px}
+h3{font-size:19px}
+.band{padding-block:clamp(22px,3.2vw,48px);padding-inline:max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.mute{color:var(--mute)}
+.sub{color:var(--mute);margin:0 0 16px;max-width:78ch}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--amb);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.ba{display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) auto;gap:10px;align-items:stretch}
+.ba .m{background:var(--card);border-radius:6px;padding:10px 14px}
+.ba .m span{display:block;font-size:13px;color:var(--mute)}
+.ba .m b{display:block;font:700 clamp(20px,2.2vw,26px)/1.15 "Source Serif 4",Georgia,serif;color:var(--navy);white-space:nowrap}
+.ba .m b em{font-style:normal;color:var(--mute);font-weight:600;margin:0 4px}
+.ba .m small{font-size:13px;font-weight:700;color:var(--teal)}
+.ba .m small.w{color:var(--amb)}
+.ba .go{display:flex;flex-direction:column;justify-content:center;gap:6px}
+.playb{min-height:48px;padding:0 18px;border:0;border-radius:6px;background:var(--amb);color:#1b1305;font-weight:700;font-size:15px;white-space:nowrap}
+.playb[aria-pressed=true]{background:var(--navy);color:var(--bg)}
+@media(max-width:900px){.ba{grid-template-columns:repeat(2,minmax(0,1fr))}.ba .go{grid-column:1/-1}}
+.top h1{font-size:clamp(28px,3.2vw,40px);max-width:36ch}
+.top p{margin:10px 0 18px;max-width:80ch}
+.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.cards div{background:var(--card);border-radius:6px;padding:12px 16px}
+.cards b{display:block;font:700 clamp(26px,2.8vw,34px)/1.1 "Source Serif 4",Georgia,serif;color:var(--teal)}
+.cards .a b{color:var(--amb)}.cards .r b{color:var(--red)}
+.cards span{font-size:14px;color:var(--mute)}
+@media(max-width:820px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<header class="band top" style="padding-bottom:10px">
+ <div class="wrap">
+  <h1>At an ADNOC forecourt, the Oasis store brings the transactions and car care brings the revenue</h1>
+  <p>This is the 10% transaction test from my deck, seen through one fuel station with car care attached. Fuel customers pass the Oasis store, so store conversion moves the transaction count; car care raises the value of each visit. Run the site below with the deck's assumptions, or change them.</p>
+  <div class="ba" id="ba"></div>
+ </div>
+</header>
+
+<style>
+.stage{display:grid;grid-template-columns:minmax(0,2.1fr) minmax(0,1fr);gap:18px;align-items:start}
+.twin{position:relative;aspect-ratio:1100/470;border-radius:8px;overflow:hidden;background:#0f3b5f}
+.twin svg{position:absolute;inset:0;width:100%;height:100%}
+.tag{position:absolute;transform:translate(-50%,-100%);background:rgba(255,255,255,.94);color:#0f3b5f;border-radius:4px;padding:2px 7px;font-size:13px;font-weight:700;line-height:1.25;white-space:nowrap;pointer-events:none}
+.cap{position:absolute;left:10px;bottom:10px;max-width:min(440px,56%);background:rgba(255,255,255,.96);color:#0f3b5f;border-radius:6px;padding:10px 14px;box-shadow:0 2px 0 rgba(0,0,0,.15)}
+.cap .s{font-size:12px;font-weight:700;color:#8a6414;display:flex;gap:4px;align-items:center}
+.cap .s i{display:inline-block;width:18px;height:4px;border-radius:2px;background:#d6dee4}
+.cap .s i.on{background:#e0a234}
+.cap b{display:block;font:700 17px/1.25 "Source Serif 4",Georgia,serif;margin-top:3px}
+.cap p{margin:3px 0 0;font-size:14px;line-height:1.4;color:#1b2a36}
+.opts{margin-top:8px;border:0;padding:0}
+.opts summary{font-size:14px}
+.rg.flash label{color:var(--amb);font-weight:700}
+@media(max-width:600px){.cap{position:static;max-width:none;border-radius:0}.clock{font-size:11px;padding:1px 6px;right:4px;bottom:4px}}
+.clock{position:absolute;right:8px;bottom:8px;font-size:13px;color:#dbe8f3;background:rgba(9,35,58,.8);padding:3px 9px;border-radius:4px}
+.key{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;font-size:13px;margin-top:8px;color:var(--mute)}
+.key .kh{font-weight:700;color:var(--navy)}
+.key i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px}
+.bar2{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-top:10px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;flex-wrap:wrap}
+.seg button{background:transparent;border:0;padding:0 12px;min-height:40px;font-size:14px;color:var(--mute)}
+.seg button[aria-pressed=true]{background:var(--navy);color:var(--bg);font-weight:700}
+.lbl{font-size:13px;color:var(--mute);margin-right:4px}
+.res{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:14px}
+.res div{border-top:3px solid var(--teal);padding-top:6px}
+.res div.a{border-color:var(--amb)}
+.res b{display:block;font:700 24px/1.15 "Source Serif 4",Georgia,serif}
+.res span{font-size:13px;color:var(--mute);display:block}
+.res small{font-size:13px;color:var(--ink)}
+.loads{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px 18px;margin-top:14px;font-size:14px}
+.ld .h{display:flex;justify-content:space-between;gap:8px}
+.ld .m{height:8px;background:var(--card);border-radius:4px;position:relative;margin-top:3px}
+.ld .m span{position:absolute;inset:0 auto 0 0;border-radius:4px;background:var(--teal)}
+.ld .m i{position:absolute;top:-3px;width:2px;height:14px;background:var(--ink)}
+.ld.hot .m span{background:var(--amb)}.ld.over .m span{background:var(--red)}
+.says{background:var(--card);border-left:4px solid var(--navy);border-radius:4px;padding:12px 16px;margin-top:14px}
+.says ul{margin:6px 0 0;padding-left:18px}
+.says li{margin:3px 0}
+@media(max-width:700px){.res{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:960px){.stage{grid-template-columns:minmax(0,1fr)}}
+</style>
+<style>
+.inp{background:var(--card);border-radius:8px;padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.inp h3{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.pre{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.pre button{min-height:40px;border:1px solid var(--navy);background:transparent;border-radius:5px;font-size:14px;color:var(--navy);font-weight:700}
+.pre button[aria-pressed=true]{background:var(--navy);color:var(--bg)}
+fieldset{border:0;border-top:1px solid var(--line);margin:0;padding:8px 0 0}
+legend{font:700 14px Lato,sans-serif;color:var(--navy);padding:0 6px 0 0}
+.rg{display:grid;grid-template-columns:minmax(0,1fr) 4.6em;gap:0 8px;align-items:center;margin:2px 0}
+.rg label{font-size:14px}
+.rg output{font-size:14px;text-align:right;font-variant-numeric:tabular-nums}
+.rg input{grid-column:1/3;width:100%;accent-color:var(--navy);height:26px;margin:0}
+details{border-top:1px solid var(--line);padding-top:8px}
+summary{cursor:pointer;font-weight:700;color:var(--navy);font-size:14px;min-height:32px}
+.px{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:6px}
+.px label{font-size:13px;color:var(--mute);display:flex;flex-direction:column;gap:2px}
+.px input{font:16px Lato,sans-serif;padding:6px 8px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--ink);width:100%}
+.note{font-size:13px;color:var(--mute);margin:0}
+</style>
+<main class="band" style="padding-top:8px">
+ <div class="wrap stage">
+  <div>
+   <div class="twin" id="twin"><svg id="svg" viewBox="0 0 1100 470" role="img" aria-label="Isometric ADNOC-style fuel station with car care: cars fuel at the forecourt, may stop at the Oasis store, and car-care customers continue to check-in, lube bays, tyre bays, inspection lanes or the tunnel wash"></svg><div class="clock num" id="clock"></div><div class="cap" id="cap" hidden></div></div>
+   <div class="key" id="key"></div>
+   <details class="opts"><summary>View options: colour by brand, brand mix, speed</summary><div class="bar2">
+    <span><span class="lbl">Colour cars by</span><span class="seg" id="colby"><button data-v="act" aria-pressed="true">What they buy</button><button data-v="brand" aria-pressed="false">Brand</button></span></span>
+    <span><span class="lbl">Brand mix</span><span class="seg" id="mixb"><button data-v="parc" aria-pressed="true">Parc today</button><button data-v="new" aria-pressed="false">New sales 9M 2026</button><button data-v="p2028" aria-pressed="false">Parc 2028</button></span></span>
+    <span><span class="lbl">Speed</span><span class="seg" id="spd"><button data-v="0.75" aria-pressed="false">Slow</button><button data-v="1.5" aria-pressed="true">Normal</button><button data-v="4" aria-pressed="false">Fast</button><button data-v="0" aria-pressed="false">Pause</button></span></span>
+   </div></details>
+   <div class="res" id="res" aria-live="polite"></div>
+   <div class="loads" id="loads"></div>
+   <div class="says" id="says"></div>
+  </div>
+
+  <form class="inp" id="form" onsubmit="return false">
+   <h3>Run your own case <span class="note" id="dirty"></span></h3>
+   <div class="pre" id="pre"><button type="button" data-p="today" aria-pressed="true">Today</button><button type="button" data-p="plan" aria-pressed="false">Plan, M24</button><button type="button" data-p="restart" aria-pressed="false">Restart</button></div>
+   <p class="note">Presets use the deck's assumptions. Every change re-runs the simulation and recalculates the expected results.</p>
+   <fieldset><legend>Commercial: the deck's swing lever first</legend><div id="g-com"></div></fieldset>
+   <fieldset><legend>Demand, cars an hour</legend><div id="g-dem"></div></fieldset>
+   <fieldset><legend>Capacity and job times</legend><div id="g-cap"></div></fieldset>
+   <details><summary>Prices per transaction, AED</summary><div class="px" id="px"></div></details>
+  </form>
+ </div>
+</main>
+
+<style>
+.two{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:24px 40px}
+.fig{position:relative;min-height:340px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.split{display:grid;gap:14px}
+.split .row .h{display:flex;justify-content:space-between;font-size:14px;margin-bottom:4px}
+.split .sb{display:flex;height:22px;border-radius:3px;overflow:hidden}
+.split .sb span{display:flex;align-items:center;padding-left:6px;font-size:12px;font-weight:700;color:#fff}
+.odds{width:100%;border-collapse:collapse;font-size:14px;margin-top:6px}
+.odds td,.odds th{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left}
+.odds th{color:var(--mute);font-weight:400}
+.odds .n{text-align:right}
+@media(max-width:900px){.two{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band" style="background:var(--card)">
+ <div class="wrap">
+  <h2 id="wf-h">Across the network, car care brings 27% of the extra transactions but 53% of the revenue</h2>
+  <div class="cards" id="cards" style="margin:4px 0 18px"></div>
+  <p class="sub">From 2026E to 2027E, expected millions of UAE non-fuel transactions by lever (axis from 50m). Amber are the car-care levers the hub runs on; teal are store, network and digital. Dashed line: +10% target.</p>
+  <div class="two">
+   <div class="fig" id="wf"><svg id="wfs" role="img" aria-label="Waterfall of expected transactions by lever from 2026 estimate to 2027"></svg></div>
+   <div>
+    <div class="split" id="split"></div>
+    <table class="odds" id="odds"><thead><tr><th>Scenario</th><th class="n">P50 growth</th><th class="n">Chance of &gt;10%</th></tr></thead><tbody></tbody></table>
+    <p class="note" style="margin-top:10px">So what: car care is the value engine, store conversion is the swing factor for volume. The hub shows both at once.</p>
+   </div>
+  </div>
+ </div>
+</section>
+
+<style>
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px 36px}
+.mixrow{margin-bottom:14px}
+.mixrow .hd{display:flex;justify-content:space-between;gap:10px;font-size:14px;margin-bottom:4px}
+.stackbar{display:flex;height:24px;border-radius:3px;overflow:hidden}
+.stackbar span{display:flex;align-items:center;justify-content:center;font-size:12px;color:#0b1a26;font-weight:700;overflow:hidden}
+.cty{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.cty div{background:var(--card);border-radius:6px;padding:10px 12px}
+.cty b{display:block;font:700 24px/1.1 "Source Serif 4",Georgia,serif;color:var(--teal)}
+.cty span{font-size:13px;color:var(--mute)}
+.pk{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 4.6em;gap:6px 10px;align-items:center;font-size:14px}
+.pk .bar{height:12px;background:var(--card);border-radius:2px;position:relative}
+.pk .bar span{position:absolute;inset:0 auto 0 0;border-radius:2px}
+.pk .v{text-align:right}
+.pr{font-size:12px;border:1px solid var(--amb);border-radius:3px;padding:0 4px;margin-left:4px;color:var(--amb)}
+@media(max-width:1000px){.three{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band">
+ <div class="wrap">
+  <h2>Who drives in is changing slowly; where the cars are is the bigger gap</h2>
+  <p class="sub">Brand mix sets how often cars come for lube; location sets how many cars each ADNOC car-care site serves.</p>
+  <div class="three">
+   <div><h3 style="margin-bottom:10px">UAE brand mix</h3><div id="mixes"></div><p class="note" id="mixnote"></p></div>
+   <div><h3 style="margin-bottom:10px">Parc and car care by market</h3><div class="cty" id="cty"></div><p class="note" id="ctynote" style="margin-top:10px"></p></div>
+   <div><h3 style="margin-bottom:10px">UAE: vehicles per ADNOC car-care site ('000)</h3><div class="pk" id="pk"></div><p class="note" style="margin-top:8px">P1 = priority trade area (white-space score). +n = car-care sites proposed in 24 months.</p></div>
+  </div>
+ </div>
+</section>
+
+<style>
+.scroll{overflow-x:auto}
+table.t{border-collapse:collapse;width:100%;font-size:14px}
+.t th,.t td{text-align:left;vertical-align:top;padding:8px 10px;border-bottom:1px solid var(--line)}
+.t thead th{background:var(--navy);color:var(--bg);font-weight:700}
+.t .n{text-align:right}
+@media(max-width:720px){.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{border:0;padding:3px 0;display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:10px;text-align:left}.stack td::before{content:attr(data-l);color:var(--mute)}}
+</style>
+<section class="band" style="background:var(--card)">
+ <div class="wrap">
+  <h2>What I would do in the role: the six car-care levers behind the plan preset</h2>
+  <p class="sub">From my GCC touchpoint model. Ranges are my proposals from public data, to be re-based on internal data in the first 30 days.</p>
+  <div class="scroll"><table class="t stack" id="lev"><thead><tr><th>Lever</th><th>What changes in the hub</th><th>Owner</th><th>KPI and 2027 target</th><th class="n">Txns, m</th><th class="n">AED m</th><th>Main risk</th></tr></thead><tbody></tbody></table></div>
+ </div>
+</section>
+
+<style>
+.src{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 36px;font-size:14px}
+.src p{margin:0 0 6px}
+.tk{color:var(--teal);font-weight:700}.ta{color:var(--amb);font-weight:700}
+@media(max-width:760px){.src{grid-template-columns:minmax(0,1fr)}}
+</style>
+<footer class="band">
+ <div class="wrap">
+  <h2>Inputs, tagged</h2>
+  <p class="sub">Outside-in view on public data only (to Q3/9M 2026). Abhinav Sharma, candidate. Not ADNOC Distribution material. The hub is illustrative, not a real site.</p>
+  <div class="src" id="src"></div>
+ </div>
+</footer>
+
+<script>
+{
+const D={"seg":["Toyota","Nissan","Mitsubishi","Chinese brands","Other brands"],"mix":{"parc":[28.0,20.0,6.0,8.0,38.0],"sales25":[24.4,14.1,6.2,17.5,37.8],"new":[20.9,12.9,10.6,25.0,30.6],"p2028":[27.1,19.0,6.5,10.1,37.2]},"parc_2028_m":4.89,"lube_idx":{"parc":0.9300000000000002,"new":0.8694,"p2028":0.9222320109935314},"lube_chg_2028":{"base":-0.0084,"p10":-0.0111,"p90":-0.0057},"cn_2028":{"p10":8.9,"p90":12.2},"lube_prop":[1.0,1.0,1.0,0.6,0.9],"share":{"wash":0.718,"lube":0.115,"vic":0.167},"uplift":{"lube":0.258,"wash":0.24,"vic":0.0},"hub":{"arrivals_per_h":30,"lube_bays":4,"tyre_bays":2,"vic_lanes":3,"lube_min":{"today":30,"plan":25},"tyre_min":25,"vic_min":15,"wash_gap_min":1.5,"wash_min":6,"checkin_min":{"today":1.2,"plan":0.5},"checkin_lanes":2,"attach":{"today":0.1,"plan":0.3},"lube_then_wash":{"today":0.15,"plan":0.25},"walkin_tyre":0.03},"rates":{"today":{"lam":{"wash":21.54,"lube":3.46,"vic":5.0},"total":30.0,"lube_util":0.433,"tyre_util":0.26,"vic_util":0.417,"wash_util":0.551},"plan":{"lam":{"wash":26.71,"lube":4.36,"vic":5.0},"total":36.1,"lube_util":0.454,"tyre_util":0.46,"vic_util":0.417,"wash_util":0.695}},"cc_levers":[{"id":"L3a","name":"Tunnel washes (8 -> ~18)","txn_m":0.47,"exp_m":0.42,"aed":14.7,"aed_lo":8.9,"aed_hi":23.5,"owner":"Car care","kpi":"Tunnel washes live","target":"18 by end-2027 (8 today)","risk":"Capex & water permits"},{"id":"L3b","name":"Upgrade remaining auto washes","txn_m":0.49,"exp_m":0.46,"aed":16.1,"aed_lo":10.4,"aed_hi":24.1,"owner":"Car care","kpi":"Share of auto washes upgraded","target":"100% by end-2027 (~50% today)","risk":"Downtime during upgrade"},{"id":"L3c","name":"Car wash subscription","txn_m":0.49,"exp_m":0.4,"aed":14.0,"aed_lo":7.6,"aed_hi":26.2,"owner":"Car care + Rewards","kpi":"Active wash subscribers","target":"30k by end-2027","risk":"Low take-up if price too high"},{"id":"L4a","name":"Lube bay utilisation +7pp (184 bays)","txn_m":0.16,"exp_m":0.14,"aed":30.8,"aed_lo":20.6,"aed_hi":46.2,"owner":"Car care","kpi":"Lube bay utilisation","target":"+7 pp (184 bays)","risk":"Technician capacity"},{"id":"L4b","name":"Lube retrofit at existing stations","txn_m":0.11,"exp_m":0.1,"aed":22.0,"aed_lo":13.1,"aed_hi":33.0,"owner":"Car care + Network","kpi":"Lube sites added by retrofit","target":"25 sites in 24 months (P1/P2 pockets)","risk":"Forecourt space, civil-defence approval"},{"id":"L4c","name":"OEM & fleet service programmes","txn_m":0.09,"exp_m":0.07,"aed":15.4,"aed_lo":7.7,"aed_hi":30.8,"owner":"B2B / Partnerships","kpi":"OEM & fleet service jobs","target":"80k jobs in 2027","risk":"Partner terms (MoU, not definitive)"}],"wash_add":1.45,"lube_add":0.36,"facts":{"uae_parc":{"v":4.65,"src":"Salik active registered vehicles, Q3 2025 (Khaleej Times)"},"ksa_parc":{"v":16.73,"src":"GASTAT Road Transport Statistics 2025"},"egypt_parc":{"v":11.05,"src":"CAPMAS licensed vehicles, 31 Dec 2025"},"uae_car_wash_sites":{"v":184,"src":"ADNOC Dist 2025 Integrated Report"},"uae_lube_sites":{"v":157,"src":"ADNOC Dist 2025 Integrated Report"},"uae_tunnels":{"v":8,"src":"ADNOC Dist Q3/9M 2026 MD&A, 9 Nov 2026"},"uae_vic":{"v":37,"src":"ADNOC Dist Q3/9M 2026 MD&A, 9 Nov 2026"},"nfr_txn_9m26":{"v":40.3,"src":"ADNOC Dist Q3/9M 2026 MD&A, 9 Nov 2026"},"nfr_txn_9m26_yoy":{"v":1.9,"src":"ADNOC Dist Q3/9M 2026 MD&A, 9 Nov 2026"},"nfr_txn_fy25_yoy":{"v":9.3,"src":"ADNOC Dist Q4/FY 2025 MD&A, 3 Feb 2026"},"stations_uae":{"v":570,"src":"ADNOC Dist Q3/9M 2026 MD&A, 9 Nov 2026"}},"anchors":[{"scenario":"anchor","item":"FY 2025 non-fuel transactions (m)","value":53.9,"tag":"PUBLIC sum 9M25 39.6 + Q4 25 14.3"},{"scenario":"anchor","item":"FY 2026E non-fuel transactions (m)","value":55.0,"tag":"9M26 40.3 PUBLIC + Q4 26E 14.7 ASSUMPTION"},{"scenario":"anchor","item":"FY 2027 target at +10% (m)","value":60.5,"tag":"FY26E x 1.10"},{"scenario":"anchor","item":"Gap to close in 2027 (m transactions)","value":5.5,"tag":"derived"}],"mc":[{"scenario":"Full programme (all levers)","p10":8.3,"p50":10.7,"p90":12.6,"prob_above_10":65,"txn_2027_p50_m":60.8},{"scenario":"Full programme without conversion recovery","p10":6.5,"p50":8.5,"p90":10.1,"prob_above_10":11,"txn_2027_p50_m":59.6},{"scenario":"Car care levers only","p10":3.2,"p50":4.9,"p90":6.1,"prob_above_10":0,"txn_2027_p50_m":57.7},{"scenario":"Baseline (no new levers)","p10":0.3,"p50":2.1,"p90":2.9,"prob_above_10":0,"txn_2027_p50_m":56.1}],"pockets":[{"p":"Dubai Core (Deira, Bur Dubai, Al Quoz)","c":"UAE","parc":860,"g":8.0,"sites":3,"vps":286.7,"comp":43,"score":65,"pr":"P1","add":7},{"p":"New Dubai (Barsha, JVC, Marina, JLT)","c":"UAE","parc":651,"g":12.0,"sites":3,"vps":217.0,"comp":32,"score":73,"pr":"P1","add":7},{"p":"Sharjah","c":"UAE","parc":604,"g":7.0,"sites":35,"vps":17.3,"comp":24,"score":26,"pr":"P3","add":0},{"p":"AD Mainland (Khalifa City, MBZ, Yas, Shakhbout)","c":"UAE","parc":442,"g":10.0,"sites":39,"vps":11.3,"comp":3,"score":22,"pr":"P3","add":0},{"p":"Abu Dhabi Island","c":"UAE","parc":418,"g":6.0,"sites":21,"vps":19.9,"comp":3,"score":23,"pr":"P3","add":2},{"p":"Dubai East (Mirdif, Warqa, Silicon Oasis)","c":"UAE","parc":372,"g":10.0,"sites":4,"vps":93.0,"comp":24,"score":59,"pr":"P2","add":7},{"p":"Al Ain","c":"UAE","parc":326,"g":5.0,"sites":22,"vps":14.8,"comp":0,"score":12,"pr":"P3","add":0},{"p":"Dubai South / Jebel Ali / Expo","c":"UAE","parc":256,"g":15.0,"sites":2,"vps":128.0,"comp":18,"score":92,"pr":"P1","add":9},{"p":"Ajman","c":"UAE","parc":209,"g":8.0,"sites":8,"vps":26.1,"comp":8,"score":36,"pr":"P3","add":4},{"p":"Ras Al Khaimah","c":"UAE","parc":163,"g":7.0,"sites":12,"vps":13.6,"comp":5,"score":28,"pr":"P3","add":0},{"p":"Mussafah / ICAD / KEZAD","c":"UAE","parc":116,"g":8.0,"sites":16,"vps":7.2,"comp":1,"score":17,"pr":"P3","add":0},{"p":"Al Dhafra (Madinat Zayed, Ruwais)","c":"UAE","parc":93,"g":4.0,"sites":10,"vps":9.3,"comp":0,"score":16,"pr":"P3","add":0},{"p":"Fujairah & East Coast","c":"UAE","parc":93,"g":5.0,"sites":8,"vps":11.6,"comp":2,"score":21,"pr":"P3","add":0},{"p":"Umm Al Quwain","c":"UAE","parc":46,"g":6.0,"sites":3,"vps":15.3,"comp":2,"score":33,"pr":"P3","add":0}],"countries":[{"c":"UAE","parc":4.65,"sites":186,"comp":165},{"c":"KSA","parc":16.73,"sites":26,"comp":1098},{"c":"Egypt","parc":11.05,"sites":230,"comp":1190},{"c":"Other GCC","parc":7.21,"sites":0,"comp":0}],"econ":{"today":{"txn_h":33.2,"rev_h":1933,"wash_txn_share":0.664,"lube_txn_share":0.104,"lube_rev_share":0.51,"carcare_rev_share":0.909,"wait_lube":1.51,"wait_wash":1.84,"wait_vic":1.33,"fc_txn_h":60.2,"fc_rev_h":2545,"fc_store_share":0.576,"fc_cc_rev_share":0.691,"fc_visitors":135.0,"conv_point":1.35,"pump_util":0.65},"plan":{"txn_h":41.8,"rev_h":2580,"wash_txn_share":0.666,"lube_txn_share":0.104,"lube_rev_share":0.538,"carcare_rev_share":0.916,"wait_lube":1.51,"wait_wash":3.42,"wait_vic":1.33,"fc_txn_h":69.7,"fc_rev_h":3214,"fc_store_share":0.538,"fc_cc_rev_share":0.735,"fc_visitors":141.1,"conv_point":1.41,"pump_util":0.663}},"ticket":{"wash":35,"lube":220,"addon":180,"store":22.7},"conv":{"today":0.257,"plan":0.266},"deck":{"cc_vol_share":0.266,"cc_rev_share":0.532,"cc_rev":113.0,"all_rev":212.6,"waterfall":[{"k":"L0","name":"Baseline traffic (no new levers)","m":1.23,"cc":false},{"k":"L1","name":"C-store conversion back to 2025 level","m":1.2,"cc":false},{"k":"L2","name":"New UAE stations with c-store & car care","m":0.85,"cc":false},{"k":"L3a","name":"Tunnel washes (8 -> ~18)","m":0.42,"cc":true},{"k":"L3b","name":"Upgrade remaining auto washes","m":0.46,"cc":true},{"k":"L3c","name":"Car wash subscription","m":0.4,"cc":true},{"k":"L4a","name":"Lube bay utilisation +7pp (184 bays)","m":0.14,"cc":true},{"k":"L4b","name":"Lube retrofit at existing stations","m":0.1,"cc":true},{"k":"L4c","name":"OEM & fleet service programmes","m":0.07,"cc":true},{"k":"L5","name":"QSR halo (Americana roll-out)","m":0.4,"cc":false},{"k":"L6","name":"New Hub sites","m":0.42,"cc":false},{"k":"L7","name":"Digital ordering & delivery","m":0.29,"cc":false}]},"fuel":{"store_txn_day":336,"fuel_visits_day":1307,"fuel_h":105,"fuel_h_range":[78,131],"fill_min":4,"pumps":12,"also_fuel":0.4}};
+const H=D.hub, R=D.rates, E=D.econ;
+const fmt=(v,d=0)=>Number(v).toLocaleString("en-US",{minimumFractionDigits:d,maximumFractionDigits:d});
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const ACT={lube:"#f0b13e",wash:"#4fc3d4",vic:"#b5a8ec",fuel:"#dfe7ee"};
+const SEGC=["#ff7a8a","#ffd166","#7be0b0","#4cc9f0","#d9d6fb"];
+
+/* ---------- deck cards ---------- */
+const anc=Object.fromEntries(D.anchors.map(a=>[a.item,a.value]));
+const mcF=D.mc.find(m=>m.scenario.startsWith("Full programme (")), mcN=D.mc.find(m=>m.scenario.includes("without")), mcC=D.mc.find(m=>m.scenario.startsWith("Car care"));
+document.getElementById("cards").innerHTML=[
+ ["",`+${fmt(anc["Gap to close in 2027 (m transactions)"],1)}m`,"extra UAE non-fuel transactions needed in 2027 for +10%"],
+ ["",`${mcF.prob_above_10}%`,"chance of beating +10% with the full 12-lever programme"],
+ ["r",`${mcC.prob_above_10}%`,`with car-care levers alone (P50 +${mcC.p50}%)`],
+ ["a",`${Math.round(D.deck.cc_rev_share*100)}%`,`of the extra revenue comes from car care, on ${Math.round(D.deck.cc_vol_share*100)}% of the extra transactions`]
+].map(([c,b,s])=>`<div class="${c}"><b class="num">${b}</b><span>${s}</span></div>`).join("");
+
+/* ---------- inputs ---------- */
+const lamT=R.today.lam, lamP=R.plan.lam, FU=D.fuel;
+const IN=[
+ ["g-dem","fuel_h","Fuel customers",0,200,5,FU.fuel_h,FU.fuel_h,""],
+ ["g-dem","wash_h","Wash",0,60,.1,lamT.wash,lamP.wash,""],
+ ["g-dem","lube_h","Lube change",0,15,.1,lamT.lube,lamP.lube,""],
+ ["g-dem","vic_h","Vehicle inspection",0,15,.5,lamT.vic,lamP.vic,""],
+ ["g-dem","also","Car-care customers who also fuel",0,100,5,FU.also_fuel*100,FU.also_fuel*100,"%"],
+ ["g-cap","pumps","Fuelling positions",4,12,1,FU.pumps,FU.pumps,""],
+ ["g-cap","fill","Fill and pay time",2,8,.5,FU.fill_min,FU.fill_min," min"],
+ ["g-cap","lube_bays","Lube bays",1,8,1,H.lube_bays,H.lube_bays,""],
+ ["g-cap","lube_min","Lube job time",15,45,1,H.lube_min.today,H.lube_min.plan," min"],
+ ["g-cap","wash_gap","Tunnel cycle per car",.8,4,.1,H.wash_gap_min,H.wash_gap_min," min"],
+ ["g-cap","tyre_bays","Tyre and battery bays",1,4,1,H.tyre_bays,H.tyre_bays,""],
+ ["g-cap","vic_lanes","Inspection lanes",1,5,1,H.vic_lanes,H.vic_lanes,""],
+ ["g-com","conv","Store conversion",10,40,.1,D.conv.today*100,D.conv.plan*100,"%"],
+ ["g-com","attach","Add-on attach on lube",0,60,1,H.attach.today*100,H.attach.plan*100,"%"],
+ ["g-com","lw","Lube customers who also wash",0,60,1,H.lube_then_wash.today*100,H.lube_then_wash.plan*100,"%"]
+];
+const PX=[["p_store","Oasis store basket",D.ticket.store],["p_wash","Wash",D.ticket.wash],["p_lube","Lube change",D.ticket.lube],["p_addon","Add-on (tyre, battery)",D.ticket.addon]];
+for(const [g,id,l,mi,ma,st,t] of IN){
+  document.getElementById(g).insertAdjacentHTML("beforeend",`<div class="rg" id="row-${id}"><label for="${id}">${l}</label><output id="${id}-o" for="${id}"></output><input type="range" id="${id}" min="${mi}" max="${ma}" step="${st}" value="${t}"></div>`);
+}
+document.getElementById("px").innerHTML=PX.map(([id,l,v])=>`<label for="${id}">${l}<input type="number" id="${id}" min="0" step="0.1" value="${v}" inputmode="decimal"></label>`).join("");
+const V=()=>{const o={};for(const r of IN)o[r[1]]=+document.getElementById(r[1]).value;for(const p of PX)o[p[0]]=Math.max(0,+document.getElementById(p[0]).value||0);return o};
+function showOut(){for(const [,id,,,,,,,u] of IN){const v=+document.getElementById(id).value;document.getElementById(id+"-o").textContent=(Number.isInteger(v)?fmt(v):fmt(v,1))+u}}
+let preset="today";
+const STRUCT=["pumps","lube_bays","tyre_bays","vic_lanes"];
+function apply(){const n=V();const s=STRUCT.some(k=>cur&&n[k]!==cur[k]);if(!cur||s){restart();return}Object.assign(cur,n);results();baStrip()}
+function setPreset(p){for(const r of IN)document.getElementById(r[1]).value=p==="plan"?r[7]:r[6];preset=p;markPre();showOut();apply()}
+function markPre(){document.querySelectorAll("#pre button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.p===preset));document.getElementById("dirty").textContent=preset?"":"custom case"}
+
+/* ---------- expected results (queueing model) ---------- */
+function erlangWait(lamH,svc,c){const a=lamH*svc/60;if(c<1)return Infinity;if(a>=c)return Infinity;let s=0,t=1;for(let k=0;k<c;k++){if(k>0)t*=a/k;s+=t}const tc=t*a/c;const pc=tc*(c/(c-a))/(s+tc*(c/(c-a)));return pc*svc/(c-a)}
+let mixKey="parc";
+const lubeFactor=()=>D.lube_idx[mixKey]/D.lube_idx.parc;
+const STORE_MIN=6, STORE_BAYS=6;
+function expected(v){
+  const lubeD=v.lube_h*lubeFactor(), vicD=v.vic_h, cc=v.wash_h+lubeD+vicD;
+  const fuelD=v.fuel_h+cc*v.also/100, fuel=Math.min(fuelD,v.pumps*60/v.fill), fuelShare=fuelD?fuel/fuelD:1;
+  const visitors=v.fuel_h*fuelShare+cc;
+  const lube=Math.min(lubeD,v.lube_bays*60/v.lube_min), washD=v.wash_h+lube*v.lw/100, wash=Math.min(washD,60/v.wash_gap), vic=Math.min(vicD,v.vic_lanes*60/H.vic_min);
+  const store=visitors*v.conv/100, tyreD=lube*v.attach/100+cc*H.walkin_tyre, tyre=Math.min(tyreD,v.tyre_bays*60/H.tyre_min);
+  const lost={fuel:fuelD-fuel,lube:lubeD-lube,wash:washD-wash,vic:vicD-vic,tyre:tyreD-tyre};
+  const rS=store*v.p_store, rC=wash*v.p_wash+lube*v.p_lube+tyre*v.p_addon, txn=store+wash+lube, rev=rS+rC;
+  const u={fuel:fuelD*v.fill/(60*v.pumps),store:store*STORE_MIN/(60*STORE_BAYS),checkin:cc*H.checkin_min.today/(60*2),lube:lubeD*v.lube_min/(60*v.lube_bays),tyre:tyreD*H.tyre_min/(60*v.tyre_bays),vic:vicD*H.vic_min/(60*v.vic_lanes),wash:washD*v.wash_gap/60};
+  const w={fuel:erlangWait(fuelD,v.fill,v.pumps),lube:erlangWait(lubeD,v.lube_min,v.lube_bays),wash:erlangWait(washD,v.wash_gap,1),vic:erlangWait(vicD,H.vic_min,v.vic_lanes),tyre:erlangWait(tyreD,H.tyre_min,v.tyre_bays)};
+  return {visitors,cc,fuel,lube,wash,vic,store,tyre,txn,rev,u,w,lost,
+    storeShare:store/txn, washShare:wash/txn, lubeTxn:lube/txn, ccTxn:(wash+lube)/txn, ccRev:rC/rev, perPoint:visitors/100};
+}
+const TODAY=()=>{const o={};for(const r of IN)o[r[1]]=r[6];for(const p of PX)o[p[0]]=+document.getElementById(p[0]).value||p[2];return o};
+const BASE=()=>expected(TODAY());
+
+/* ---------- geometry ---------- */
+const svg=document.getElementById("svg"), NS="http://www.w3.org/2000/svg";
+const IX=[22,5], JX=[-14,10], OX=522, OY=112, VBH=470;
+const iso=(i,j,z=0)=>[OX+i*IX[0]+j*JX[0], OY+i*IX[1]+j*JX[1]-z];
+const P=a=>a.map(p=>p[0].toFixed(1)+","+p[1].toFixed(1)).join(" ");
+const LANE=9.2, QLANE=10.4, BAY=5.6, FX=-1.5, ENT=[-9.9,14], SROW=7.95;
+function box(i0,j0,w,d,h,o){
+  const a=iso(i0,j0),b=iso(i0+w,j0),c=iso(i0+w,j0+d),e=iso(i0,j0+d),u=(p,z)=>[p[0],p[1]-z],edge=o.edge||"#cfe3f5";
+  let back=o.noFloor?"":`<polygon points="${P([a,b,c,e])}" fill="${o.floor||"#174d78"}" stroke="${edge}" stroke-opacity=".35"/>`;
+  if(!o.open)back+=`<polygon points="${P([a,b,u(b,h),u(a,h)])}" fill="#2a6491" opacity=".85"/><polygon points="${P([a,e,u(e,h),u(a,h)])}" fill="#235a85" opacity=".85"/>`;
+  if(o.sign)back+=`<polygon points="${P([u(a,h-5),u(b,h-5),u(b,h-15),u(a,h-15)])}" fill="${o.sign}" opacity=".9"/>`;
+  let front=`<polygon points="${P([u(a,h),u(b,h),u(c,h),u(e,h)])}" fill="#ffffff" fill-opacity="${o.ro??.16}" stroke="${edge}" stroke-width="1.4"/>`;
+  if(o.canopy){front=`<polygon points="${P([u(a,h),u(b,h),u(c,h),u(e,h)])}" fill="#eef4fa" fill-opacity=".2" stroke="#ffffff" stroke-width="1.6"/><polygon points="${P([u(e,h),u(c,h),u(c,h-6),u(e,h-6)])}" fill="#1f7f8f"/><polygon points="${P([u(b,h),u(c,h),u(c,h-6),u(b,h-6)])}" fill="#176877"/>`;
+    o.pillars.forEach(([i,j])=>{const p=iso(i,j);front=`<line x1="${p[0]}" y1="${p[1]}" x2="${p[0]}" y2="${p[1]-h}" stroke="#dbe7f2" stroke-width="3"/>`+front});return {back,front}}
+  if(o.glass){front+=`<polygon points="${P([e,c,u(c,h),u(e,h)])}" fill="#ffffff" fill-opacity=".08" stroke="${edge}" stroke-opacity=".7"/><polygon points="${P([b,c,u(c,h),u(b,h)])}" fill="#ffffff" fill-opacity=".06" stroke="${edge}" stroke-opacity=".7"/>`}
+  else{[e,c,b].forEach(p=>front+=`<line x1="${p[0]}" y1="${p[1]}" x2="${p[0]}" y2="${p[1]-h}" stroke="${edge}" stroke-width="2"/>`)}
+  front+=`<polyline points="${P([e,c,b])}" fill="none" stroke="${o.glow||edge}" stroke-width="2.5"/>`;
+  return {back,front};
+}
+const quad=(i0,j0,i1,j1,f,extra="")=>`<polygon points="${P([iso(i0,j0),iso(i1,j0),iso(i1,j1),iso(i0,j1)])}" fill="${f}" ${extra}/>`;
+function ground(){
+  let s=`<rect width="1100" height="${VBH}" fill="#0f3b5f"/>`;
+  s+=quad(-20,14.4,36,16.8,"#0a2740")+`<line x1="${iso(-20,15.6)[0]}" y1="${iso(-20,15.6)[1]}" x2="${iso(36,15.6)[0]}" y2="${iso(36,15.6)[1]}" stroke="#f2e6b0" stroke-opacity=".45" stroke-dasharray="8 9"/>`;
+  s+=quad(-11.2,1,29,14.2,"#16507c",`stroke="#5f9bc9" stroke-opacity=".5"`);
+  for(let i=-11;i<=29;i+=1.5)s+=`<line x1="${iso(i,1)[0]}" y1="${iso(i,1)[1]}" x2="${iso(i,14.2)[0]}" y2="${iso(i,14.2)[1]}" stroke="#7fb4dc" stroke-opacity=".08"/>`;
+  s+=quad(-10.6,7.4,-0.6,14.2,"#0d3557");                  // forecourt slab
+  s+=quad(-0.6,8.5,28,11,"#0c3253")+quad(26.6,11,28,14.4,"#0c3253")+quad(18.2,11,19.8,13.4,"#0c3253")+quad(-2.1,14.2,-0.9,14.4,"#0c3253")+quad(-10.5,14.2,-9.3,14.4,"#0c3253");
+  s+=`<line x1="${iso(-0.6,LANE)[0]}" y1="${iso(-0.6,LANE)[1]}" x2="${iso(27,LANE)[0]}" y2="${iso(27,LANE)[1]}" stroke="#fff" stroke-opacity=".25" stroke-dasharray="4 10"/>`;
+  [[0.2,13],[1.4,13.3],[29.6,3],[29.6,6.5],[29.6,10],[-10.8,2.2],[0.2,1.8],[4.6,1.8]].forEach(([i,j])=>{const p=iso(i,j);s+=`<ellipse cx="${p[0]}" cy="${p[1]}" rx="8" ry="3.5" fill="#000" opacity=".25"/><line x1="${p[0]}" y1="${p[1]}" x2="${p[0]}" y2="${p[1]-12}" stroke="#7fa6c6" stroke-width="2"/><circle cx="${p[0]}" cy="${p[1]-17}" r="8" fill="#1f7f8f"/><circle cx="${p[0]-3}" cy="${p[1]-20}" r="4.5" fill="#33a3b4"/>`});
+  return s;
+}
+const PUMPS=(()=>{const a=[];for(const j of [8.9,10.4,11.9,13.4])for(const i of [-7.6,-5.2,-2.8])a.push([i,j]);return a})();
+const ST={};
+let rings=[];
+function build(v){
+  const spread=(a,b,n)=>Array.from({length:n},(_,k)=>a+(b-a)*(k+.5)/n);
+  ST.fuel={name:"Fuel forecourt",slots:PUMPS.slice(0,v.pumps),min:()=>Math.max(v.fill-1,1),q:[ENT[0],ENT[1]],qy:ENT[1],qdir:-1};
+  ST.store={name:"Oasis store",slots:[-9.6,-8.4,-7.2,-6.0,-4.8,-3.6].map(x=>[x,7.3]),min:()=>STORE_MIN-1,q:[FX,SROW],qy:SROW,qdir:1};
+  ST.checkin={name:"Check-in",slots:[[2.4,LANE],[3.6,LANE]],min:()=>H.checkin_min.today,q:[3,QLANE]};
+  ST.lube={name:"Lube bays",slots:spread(5.7,13.2,v.lube_bays).map(x=>[x,BAY]),min:()=>v.lube_min,q:[6,QLANE]};
+  ST.tyre={name:"Tyres and batteries",slots:spread(14.5,18.3,v.tyre_bays).map(x=>[x,BAY]),min:()=>H.tyre_min,q:[14.8,QLANE]};
+  ST.vic={name:"Inspection",slots:spread(19.6,25.3,v.vic_lanes).map(x=>[x,BAY]),min:()=>H.vic_min,q:[20,QLANE]};
+  ST.wash={name:"Tunnel wash",slots:[[19,12.5]],min:()=>v.wash_gap,q:[18.4,QLANE]};
+  for(const k in ST){ST[k].busy=ST[k].slots.map(()=>null);ST[k].queue=[];ST[k].done=[]}
+  const B=[
+    box(-10.6,1.6,7.8,5.0,46,{glass:true,edge:"#9fd6e0",glow:"#4fc3d4",sign:"#1f7f8f"}),
+    box(0.2,2.6,4.2,4.2,30,{edge:"#9fd6e0"}),
+    box(1.9,8.4,2.4,2.4,34,{ro:.3}),
+    box(5.5,2.6,7.9,5.8,48,{sign:"#e0a234",glow:"#f0b13e"}),
+    box(14.3,2.6,4.2,5.8,48,{sign:"#e0a234",glow:"#f0b13e"}),
+    box(19.4,2.6,6.1,5.8,54,{sign:"#8a7cc8",glow:"#b5a8ec"}),
+    box(19.2,11.6,7.4,1.8,34,{glass:true,edge:"#9fd6e0",glow:"#4fc3d4",ro:.25}),
+    box(-9.4,8.2,8.2,5.9,40,{canopy:true,noFloor:true,open:true,pillars:[[-8.6,9.6],[-8.6,12.8],[-4,9.6],[-4,12.8],[-1.6,9.6],[-1.6,12.8]]})];
+  let marks="";
+  PUMPS.slice(0,v.pumps).forEach(([x,y])=>{const a=iso(x-.25,y-.62),b=iso(x+.25,y-.62),c=iso(x+.25,y-.42),e=iso(x-.25,y-.42),h=13;marks+=`<polygon points="${P([e,c,[c[0],c[1]-h],[e[0],e[1]-h]])}" fill="#e8eef4"/><polygon points="${P([b,c,[c[0],c[1]-h],[b[0],b[1]-h]])}" fill="#b9c7d4"/><polygon points="${P([[a[0],a[1]-h],[b[0],b[1]-h],[c[0],c[1]-h],[e[0],e[1]-h]])}" fill="#1f7f8f"/>`});
+  [...ST.lube.slots,...ST.tyre.slots,...ST.vic.slots].forEach(([x])=>{marks+=`<polygon points="${P([iso(x-.7,4.2),iso(x+.7,4.2),iso(x+.7,8.3),iso(x-.7,8.3)])}" fill="none" stroke="#f2e6b0" stroke-opacity=".45"/>`});
+  ST.store.slots.forEach(([x,y])=>{marks+=`<polygon points="${P([iso(x-.45,y-.6),iso(x+.45,y-.6),iso(x+.45,y+.4),iso(x-.45,y+.4)])}" fill="none" stroke="#fff" stroke-opacity=".3"/>`});
+  svg.innerHTML=ground()+marks+B.map(b=>b.back).join("")+`<g id="cars"></g>`+B.map(b=>b.front).join("")+`<g id="rings"></g><g id="signs">${signs()}</g>`;
+  rings=[];const rg=svg.querySelector("#rings");
+  ["lube","tyre","vic"].forEach(k=>ST[k].slots.forEach(([x],n)=>{const p=iso(x,BAY,62);const g=document.createElementNS(NS,"g");
+    g.innerHTML=`<circle cx="${p[0]}" cy="${p[1]}" r="7" fill="#0a2740" stroke="#3d6d93" stroke-width="3"/><circle cx="${p[0]}" cy="${p[1]}" r="7" fill="none" stroke="${k==="vic"?"#b5a8ec":"#f0b13e"}" stroke-width="3" stroke-dasharray="0 44" transform="rotate(-90 ${p[0]} ${p[1]})"/>`;
+    rg.appendChild(g);rings.push({k,n,el:g.lastElementChild})}));
+}
+const SIGNS=[["1","Fuel forecourt",[-5.2,11.1,42]],["2","Oasis store",[-6.7,4.1,50]],["3","Car care check-in",[3.1,9.6,38]],["4","Lube bays",[9.4,5.2,56]],["5","Tyres & batteries",[16.4,5.2,56]],["6","Inspection",[22.4,5.2,62]],["7","Tunnel wash",[22.6,12.5,40]],["","Entry",[-9.9,16.3,0]],["","Exit",[-1.5,16.3,0]],["","Exit",[29.4,16.1,0]]];
+function signs(){return SIGNS.map(([n,tx,[i,j,z]])=>{const p=iso(i,j,z),fs=n?17:14,h=n?27:22,w=tx.length*fs*.56+(n?36:14),x=p[0]-w/2,y=p[1]-h;
+  return `<g><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="5" fill="${n?"#ffffff":"#dfe9f2"}" stroke="#0f3b5f" stroke-width="1.4"/>`+(n?`<circle cx="${x+14}" cy="${y+h/2}" r="10" fill="#0f3b5f"/><text x="${x+14}" y="${y+h/2+5}" text-anchor="middle" font-size="14" font-weight="700" fill="#fff">${n}</text>`:"")+
+  `<text x="${x+(n?29:7)}" y="${y+h/2+fs*.36}" font-size="${fs}" font-weight="700" fill="#0f3b5f" font-family="Lato,sans-serif">${tx}</text>${z?`<line x1="${p[0]}" y1="${y+h}" x2="${p[0]}" y2="${p[1]}" stroke="#fff" stroke-opacity=".6" stroke-width="1.4"/>`:""}</g>`}).join("")}
+
+/* ---------- cars ---------- */
+function shade(h,k){const n=parseInt(h.slice(1),16);return `rgb(${Math.round((n>>16)*k)},${Math.round((n>>8&255)*k)},${Math.round((n&255)*k)})`}
+function carShape(col,ax){
+  const f=(di,dj,z)=>{const [x,y]=ax==="i"?[di,dj]:[dj,di];return [x*IX[0]+y*JX[0],x*IX[1]+y*JX[1]-z]};
+  const pr=(l,w,z0,h,c1,c2,c3)=>{const a=f(-l,-w,z0),b=f(l,-w,z0),c=f(l,w,z0),e=f(-l,w,z0),u=p=>[p[0],p[1]-h];return `<polygon points="${P([e,c,u(c),u(e)])}" fill="${c2}"/><polygon points="${P([b,c,u(c),u(b)])}" fill="${c3}"/><polygon points="${P([u(a),u(b),u(c),u(e)])}" fill="${c1}"/>`};
+  return `<ellipse cx="0" cy="2" rx="13" ry="5.5" fill="#000" opacity=".3"/>`+pr(.62,.3,0,4.5,col,shade(col,.72),shade(col,.56))+pr(.32,.26,4.5,4.5,"#eaf2fa",shade(col,.82),"#7d97b3");
+}
+const ICON={"lube": "<path d=\"M0 -5.5C3 -1.5 4.2 0.8 4.2 2.2A4.2 4.2 0 0 1 -4.2 2.2C-4.2 0.8 -3 -1.5 0 -5.5Z\" fill=\"#c98a1b\"/>", "wash": "<circle cx=\"-2.6\" cy=\"1.5\" r=\"2.6\" fill=\"#1f9fb3\"/><circle cx=\"2.4\" cy=\"2\" r=\"2.1\" fill=\"#1f9fb3\"/><circle cx=\"0.4\" cy=\"-2.6\" r=\"2.3\" fill=\"#1f9fb3\"/>", "vic": "<path d=\"M-4 0.5L-1.2 3.4L4.2 -3.2\" fill=\"none\" stroke=\"#7a62c9\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>", "tyre": "<circle r=\"4.3\" fill=\"none\" stroke=\"#2b2b2b\" stroke-width=\"2.6\"/><circle r=\"1.3\" fill=\"#2b2b2b\"/>", "store": "<path d=\"M-4 -1.5H4L3.2 4.5H-3.2Z\" fill=\"#0f3b5f\"/><path d=\"M-2 -1.5V-3A2 2 0 0 1 2 -3V-1.5\" fill=\"none\" stroke=\"#0f3b5f\" stroke-width=\"1.4\"/>", "fuel": "<rect x=\"-4\" y=\"-4.5\" width=\"5.5\" height=\"9\" rx=\"1\" fill=\"#46596b\"/><rect x=\"-3\" y=\"-3.3\" width=\"3.5\" height=\"2.6\" fill=\"#ffffff\"/><path d=\"M1.5 -2.5H3V2.8A1 1 0 0 0 4.6 2.8V-1L3.2 -2.6\" fill=\"none\" stroke=\"#46596b\" stroke-width=\"1.1\"/>"};
+let colBy="act";
+const carCol=c=>colBy==="brand"?SEGC[c.seg]:ACT[c.steps.includes("lube")?"lube":c.steps.includes("vic")?"vic":c.steps.includes("wash")?"wash":"fuel"];
+function badge(c){const need=c.steps.filter(s=>ICON[s]);if(!need.length||(need.length===1&&need[0]==="fuel"))return "";const w=need.length*13+6,x0=-w/2;
+  return `<g class="bd" transform="translate(0,-24)"><rect x="${x0}" y="-8" width="${w}" height="16" rx="8" fill="#ffffff" stroke="#0f3b5f" stroke-opacity=".35"/>`+need.map((s,n)=>`<g transform="translate(${x0+9.5+n*13},0)" opacity="${c.steps.indexOf(s)<c.k?.28:1}">${ICON[s]}</g>`).join("")+`</g>`}
+function paint(c){c.el.setAttribute("opacity",c.care?1:.45);c.el.innerHTML=`<g${c.ax==="i"?"":' display="none"'}>${carShape(carCol(c),"i")}</g><g${c.ax==="j"?"":' display="none"'}>${carShape(carCol(c),"j")}</g>`+badge(c);c.el.dataset.ax=c.ax}
+function rebadge(c){const o=c.el.querySelector(".bd");if(o)o.remove();c.el.insertAdjacentHTML("beforeend",badge(c))}
+
+let cars=[], simMin=0, nextArr=0, speed=1.5, cur=null, WAITS=[], LOG=[];
+const rnd=Math.random, expo=m=>-Math.log(1-rnd())*m;
+function pickSeg(){const m=D.mix[mixKey];let u=rnd()*100;for(let i=0;i<m.length;i++){if((u-=m[i])<0)return i}return m.length-1}
+const rateFuel=()=>cur.fuel_h, rateCC=()=>cur.wash_h+cur.lube_h*lubeFactor()+cur.vic_h;
+function plan(seg){
+  const v=cur, cc=rateCC(), tot=cc+v.fuel_h, s=[];
+  if(rnd()<v.fuel_h/tot){s.push("fuel");if(rnd()<v.conv/100)s.push("store");s.push("exit");return s}
+  const lube=v.lube_h*D.lube_prop[seg]/D.lube_idx.parc, pL=lube/cc, pV=v.vic_h/cc, u=rnd();
+  if(rnd()<v.also/100)s.push("fuel");
+  if(rnd()<v.conv/100)s.push("store");
+  s.push("checkin");
+  if(u<pL){s.push("lube");if(rnd()<v.attach/100)s.push("tyre");if(rnd()<v.lw/100)s.push("wash")}
+  else if(u<pL+pV)s.push("vic");
+  else{if(rnd()<H.walkin_tyre)s.push("tyre");s.push("wash")}
+  s.push("exit");return s;
+}
+const carsG=()=>svg.querySelector("#cars");
+function spawn(){
+  const seg=pickSeg(), el=document.createElementNS(NS,"g");
+  const c={seg,el,steps:plan(seg),k:-1,pos:[-20,15.1],path:[[ENT[0],15.1],[ENT[0],ENT[1]]],onEnd:"next",wait:0,ax:"i"};
+  c.care=c.steps.includes("checkin");
+  paint(c);carsG().appendChild(el);cars.push(c);
+}
+function toLane(c){const x=Math.max(c.pos[0],FX);return Math.abs(c.pos[1]-LANE)>.05?[[x,c.pos[1]],[x,LANE]]:[]}
+function next(c){
+  c.k++;rebadge(c);const s=c.steps[c.k];
+  if(s==="exit"){c.target=null;c.onEnd="gone";
+    if(c.care)c.path=(c.pos[1]>12?[[27.3,12.5]]:[[c.pos[0],LANE],[27.3,LANE]]).concat([[27.3,15.9],[38,15.9]]);
+    else c.path=[[FX,c.pos[1]],[FX,15.9],[-21,15.9]];
+    return}
+  c.target=s;c.onEnd="arrive";
+  if(s==="fuel")c.path=[[ENT[0],ENT[1]]];
+  else if(s==="store")c.path=[[FX,c.pos[1]],[FX,SROW]];
+  else c.path=toLane(c).concat([[Math.max(c.pos[0],ST[s].q[0]),LANE]]);
+}
+function qspot(S,n){n=Math.min(n,5);return S.qy!=null?[S.q[0]+S.qdir*n*1.2,S.qy]:[S.q[0]-n*1.35,QLANE]}
+function request(c){
+  const S=ST[c.target], free=S.busy.indexOf(null), head=!S.queue.length||S.queue[0]===c;
+  if(free>=0&&head){
+    if(S.queue[0]===c){S.queue.shift();restack(S)}
+    if(c.qT!=null){c.wait+=simMin-c.qT;c.qT=null}
+    S.busy[free]=c;c.slot=free;if(!["checkin","store","fuel"].includes(c.target))WAITS.push([simMin,c.wait]);c.wait=0;
+    const [x,y]=S.slots[free];
+    if(c.target==="fuel"){c.path=[[ENT[0],y],[x,y]];c.onEnd="service";return}
+    if(c.target==="store"){c.path=[[x,SROW],[x,y]];c.onEnd="service";return}
+    if(c.target==="wash"){c.path=[[19,LANE],[19,12.5],[26.6,12.5]];c.onEnd="washdone";c.inT=null;c.gateT=simMin;return}
+    if(c.target==="checkin"){c.path=[[x,y]];c.onEnd="service";return}
+    c.path=[[x,LANE],[x,y]];c.onEnd="service";
+  }else{
+    if(!S.queue.includes(c)&&S.queue.length>=6&&!["checkin","fuel","store"].includes(c.target)){LOG.push([simMin,"lost"]);next(c);return}
+    if(!S.queue.includes(c)){S.queue.push(c);c.qT=simMin}
+    c.path=[qspot(S,S.queue.indexOf(c))];c.onEnd="queued";
+  }
+}
+function restack(S){S.queue.forEach((q,n)=>{q.path=[qspot(S,n)];q.onEnd="queued";q.state=null})}
+function release(S,k){S.busy[k]=null;if(S.queue.length)request(S.queue[0])}
+function arrive(c){
+  const e=c.onEnd;
+  if(e==="gone")c.dead=true;
+  else if(e==="arrive")request(c);
+  else if(e==="queued")c.state="queued";
+  else if(e==="service"){c.state="service";c.svcStart=simMin;c.svcEnd=simMin+ST[c.target].min()*(.85+.3*rnd())}
+  else if(e==="washdone"){if(!c.freed){c.freed=true;release(ST.wash,0)}LOG.push([simMin,"wash"]);c.freed=false;next(c)}
+}
+function outPath(t,x,y){return t==="fuel"?[[FX,y]]:t==="store"?[[x,SROW],[FX,SROW]]:[[x,LANE]]}
+function step(c,dt){
+  if(c.state==="service"){
+    if(simMin>=c.svcEnd){const S=ST[c.target],[x,y]=S.slots[c.slot];release(S,c.slot);c.state=null;
+      if(c.target!=="checkin"&&c.target!=="fuel")LOG.push([simMin,c.target==="tyre"?"addon":c.target]);
+      if(c.target==="checkin"){c.pos=[3,LANE];next(c)}else{c.path=outPath(c.target,x,y);c.onEnd="next"}}
+    return;
+  }
+  if(c.state==="queued"&&c.onEnd==="queued"&&!c.path.length)return;
+  if(c.onEnd==="washdone"&&c.path.length===1&&c.inT==null)c.inT=simMin;
+  if(c.onEnd==="washdone"&&!c.freed&&simMin-c.gateT>=cur.wash_gap){c.freed=true;release(ST.wash,0)}
+  if(!c.path.length){if(c.onEnd==="next")next(c);else arrive(c);return}
+  const [tx,ty]=c.path[0],dx=tx-c.pos[0],dy=ty-c.pos[1],dist=Math.hypot(dx,dy);
+  const v=(c.onEnd==="washdone"&&c.inT!=null)?7.6*speed/H.wash_min:6, mv=v*dt;
+  if(dist>.02)c.ax=Math.abs(dx)>=Math.abs(dy)?"i":"j";
+  if(dist<=mv){c.pos=[tx,ty];c.path.shift();if(!c.path.length){if(c.onEnd==="next")next(c);else arrive(c)}}
+  else c.pos=[c.pos[0]+dx/dist*mv,c.pos[1]+dy/dist*mv];
+}
+function tick(dt){
+  simMin+=dt*speed;
+  const tot=rateCC()+rateFuel();
+  if(tot<=0){nextArr=simMin+1}else while(simMin>=nextArr){spawn();nextArr+=expo(60/tot)}
+  for(const c of cars)step(c,dt);
+  cars=cars.filter(c=>{if(c.dead){c.el.remove();return false}return true});
+  LOG=LOG.filter(x=>simMin-x[0]<=60);WAITS=WAITS.filter(x=>simMin-x[0]<=60);
+  const W=Math.min(dt*speed/30,1);for(const k in ST){const S=ST[k];S.u=(S.u??0)*(1-W)+S.busy.filter(Boolean).length/S.slots.length*W}
+}
+function render(){
+  const g=carsG();
+  for(const c of cars){const p=iso(c.pos[0],c.pos[1]);c.el.setAttribute("transform",`translate(${p[0].toFixed(1)},${p[1].toFixed(1)})`);
+    if(c.el.dataset.ax!==c.ax){c.el.dataset.ax=c.ax;c.el.children[0].setAttribute("display",c.ax==="i"?"inline":"none");c.el.children[1].setAttribute("display",c.ax==="j"?"inline":"none")}}
+  cars.sort((a,b)=>(a.pos[0]+a.pos[1])-(b.pos[0]+b.pos[1])).forEach(c=>g.appendChild(c.el));
+  for(const r of rings){const c=ST[r.k].busy[r.n];let f=0;if(c&&c.state==="service")f=Math.min((simMin-c.svcStart)/(c.svcEnd-c.svcStart),1);r.el.setAttribute("stroke-dasharray",`${(f*44).toFixed(1)} 44`)}
+}
+function restart(){
+  cur=V();cars.forEach(c=>c.el.remove());cars=[];simMin=0;nextArr=0;WAITS=[];LOG=[];
+  build(cur);
+  const sp=speed;speed=1.5;for(let t=0;t<800;t++)tick(.1);speed=sp; // warm up 2 simulated hours
+  render();results();
+}
+
+/* ---------- results, loads, message ---------- */
+const pct=x=>`${Math.round(x*100)}%`;
+const wtxt=w=>!isFinite(w)?"queue grows":w<.1?"<0.1 min":`${fmt(w,1)} min`;
+function results(){
+  const v=cur, x=expected(v), b=BASE();
+  const liveTx=LOG.filter(l=>l[1]==="wash"||l[1]==="lube"||l[1]==="store").length;
+  const price={wash:v.p_wash,lube:v.p_lube,addon:v.p_addon,store:v.p_store};
+  const liveRev=LOG.reduce((s,l)=>s+(price[l[1]]||0),0);
+  const wv=WAITS.length?WAITS.reduce((s,w)=>s+w[1],0)/WAITS.length:0;
+  const ch=(a,c)=>{const d=a/c-1;return Math.abs(d)<.005?"same as today":`${d>0?"+":""}${Math.round(d*100)}% vs today`};
+  document.getElementById("res").innerHTML=[
+    ["",`${fmt(x.txn,1)}`,"non-fuel transactions an hour",`${ch(x.txn,b.txn)} · live ${fmt(liveTx)}`],
+    ["a",`AED ${fmt(x.rev)}`,"non-fuel revenue an hour",`${ch(x.rev,b.rev)} · live ${fmt(liveRev)}`],
+    ["",pct(x.storeShare),"of transactions from the Oasis store",`car care ${pct(x.ccTxn)}`],
+    ["a",pct(x.ccRev),"of revenue from car care",`store ${pct(1-x.ccRev)}`]
+  ].map(([c,bv,s,m])=>`<div class="${c}"><b class="num">${bv}</b><span>${s}</span><small class="num">${m}</small></div>`).join("");
+  const L=[["fuel","Pumps"],["store","Store bays"],["checkin","Check-in"],["lube","Lube bays"],["tyre","Tyre bays"],["vic","Inspection"],["wash","Tunnel"]];
+  document.getElementById("loads").innerHTML=L.map(([k,n])=>{const e=x.u[k],lv=Math.min(ST[k]?.u||0,1),cls=e>=1?"over":e>=.85?"hot":"";
+    return `<div class="ld ${cls}"><div class="h"><span>${n}</span><span class="num">${e>=1?"over":pct(e)}</span></div><div class="m"><span style="width:${Math.min(e,1)*100}%"></span><i style="left:${lv*100}%" title="live"></i></div></div>`}).join("");
+  const ks=["fuel","lube","tyre","vic","wash"], bn=ks.reduce((a,k)=>x.u[k]>x.u[a]?k:a,"wash"), nm={fuel:"the pumps",lube:"the lube bays",tyre:"the tyre bays",vic:"the inspection lanes",wash:"the tunnel wash"};
+  const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+  const bnTxt=x.u[bn]>=1?`<b style="color:var(--red)">${cap(nm[bn])} cannot keep up: demand is ${pct(x.u[bn])} of capacity, so about ${fmt(x.lost[bn],1)} customers an hour are turned away${bn==="fuel"?", and their store purchases with them":""}.</b> The figures above count only customers served.`:
+    `The constraint is ${nm[bn]} at ${pct(x.u[bn])} of capacity, with an expected wait of ${wtxt(x.w[bn])}${x.u[bn]>=.85?". Above 85% waits climb fast: this is where the next capex goes":""}.`;
+  document.getElementById("says").innerHTML=`<b>What this run says</b><ul>
+   <li>${fmt(x.visitors)} customers an hour pass the Oasis store, ${fmt(v.fuel_h)} of them for fuel only. That is why the store makes ${pct(x.storeShare)} of this site's non-fuel transactions, while car care makes ${pct(x.ccRev)} of the revenue from ${pct(x.ccTxn)} of the transactions.</li>
+   <li>Each point of store conversion adds about ${fmt(x.perPoint,2)} transactions an hour here; one lube bay handles about ${fmt(x.lube/v.lube_bays,2)}. That is why store conversion (L1) is the deck's swing lever for volume, and car care the lever for value. Against today: transactions ${ch(x.txn,b.txn)}, revenue ${ch(x.rev,b.rev)}.</li>
+   <li>${bnTxt}${LOG.some(l=>l[1]==="lost")?` In the simulation ${LOG.filter(l=>l[1]==="lost").length} car-care customers drove off in the last hour because a queue was six cars long: lost sales.`:""}</li></ul>
+   <p class="note" style="margin-top:6px">Fuel sales are not non-fuel retail and are left out of transactions and revenue. Bars: expected load from a queueing model (M/M/c). Tick: live load in the simulation, which moves with random arrivals. Average live wait at car-care stations ${fmt(wv,1)} min.</p>`;
+  const hr=Math.floor((7*60+simMin)/60)%24,mi=Math.floor((7*60+simMin)%60);
+  document.getElementById("clock").textContent=`Simulated ${String(hr).padStart(2,"0")}:${String(mi).padStart(2,"0")} · ${fmt(v.fuel_h+rateCC())} cars an hour`;
+}
+function key(){
+  const ic=k=>`<svg width="14" height="14" viewBox="-7 -7 14 14" style="vertical-align:-2px;margin-right:3px;background:#fff;border-radius:7px">${ICON[k]}</svg>`;
+  const badges=[["store","Store"],["lube","Lube"],["wash","Wash"],["vic","Inspection"],["tyre","Tyre or battery"]].map(([k,t])=>`<span>${ic(k)}${t}</span>`).join("");
+  const cols=colBy==="act"?`<span>Bright cars: car care, coloured by main job. Faded cars: fuel and store only.</span>`:D.seg.map((s,i)=>`<span><i style="display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;background:${SEGC[i]}"></i>${esc(s)} ${fmt(D.mix[mixKey][i],0)}%</span>`).join("");
+  document.getElementById("key").innerHTML=`<b style="color:var(--navy)">Badge = what the car came for:</b>${badges}${cols}`;
+}
+
+let deb=null;
+document.querySelectorAll("#form input").forEach(el=>el.addEventListener("input",()=>{stopPlay();preset=null;markPre();showOut();clearTimeout(deb);deb=setTimeout(apply,STRUCT.includes(el.id)?350:0)}));
+document.querySelectorAll("#pre button").forEach(b=>b.onclick=()=>{stopPlay();if(b.dataset.p==="restart"){restart();return}setPreset(b.dataset.p)});
+function seg(id,cb){document.querySelectorAll(`#${id} button`).forEach(b=>b.onclick=()=>{document.querySelectorAll(`#${id} button`).forEach(x=>x.setAttribute("aria-pressed",x===b));cb(b.dataset.v)})}
+seg("colby",v=>{colBy=v;cars.forEach(paint);key()});
+seg("mixb",v=>{mixKey=v;key();cur=V();results();restart();baStrip()});
+seg("spd",v=>{speed=+v});
+
+/* ---------- today vs plan strip, and play the plan ---------- */
+const PLANV=()=>{const o={};for(const r of IN)o[r[1]]=r[7];for(const p of PX)o[p[0]]=+document.getElementById(p[0]).value||p[2];return o};
+function baStrip(){
+  const a=expected(TODAY()), b=expected(PLANV()), d=(x,y)=>`${y>=x?"+":""}${Math.round((y/x-1)*100)}%`;
+  const M=[["Non-fuel transactions an hour",fmt(a.txn,1),fmt(b.txn,1),d(a.txn,b.txn),""],
+    ["Non-fuel revenue an hour, AED",fmt(a.rev),fmt(b.rev),d(a.rev,b.rev),""],
+    ["Car care share of revenue",pct(a.ccRev),pct(b.ccRev),`${Math.round((b.ccRev-a.ccRev)*100)>=0?"+":""}${Math.round((b.ccRev-a.ccRev)*100)} pts`,""],
+    ["Tunnel wash load (next constraint)",pct(a.u.wash),pct(b.u.wash),`wait ${fmt(a.w.wash,1)} → ${fmt(b.w.wash,1)} min`,"w"]];
+  document.getElementById("ba").innerHTML=M.map(([l,x,y,c,cl])=>`<div class="m"><span>${l}</span><b class="num">${x}<em>→</em>${y}</b><small class="${cl}">${c}</small></div>`).join("")+
+   `<div class="go"><button class="playb" id="playb" aria-pressed="${playing}">${playing?"■ Stop":"▶ Play the plan"}</button><span class="note">Today → plan at month 24, one change at a time</span></div>`;
+  document.getElementById("playb").onclick=()=>playing?stopPlay():startPlay();
+}
+let playing=false, ptimer=null;
+const TV=()=>expected(TODAY()), PV=()=>expected(PLANV());
+const SET=(ids)=>{for(const id of ids){const r=IN.find(x=>x[1]===id);document.getElementById(id).value=r[7];const row=document.getElementById("row-"+id);row.classList.add("flash");setTimeout(()=>row.classList.remove("flash"),5000)}};
+const STEPS=[
+ {t:"Today",d:()=>{const x=TV();return `${fmt(cur.fuel_h)} fuel and ${fmt(rateCC(),0)} car-care customers an hour. ${fmt(x.txn,1)} non-fuel transactions and AED ${fmt(x.rev)} an hour.`},ids:[]},
+ {t:"1. Store conversion back to 26.6% (L1)",d:()=>`Rewards offers and forecourt prompts. Adds about ${fmt(TV().perPoint*0.9,1)} transactions an hour with no capex: the volume lever.`,ids:["conv"]},
+ {t:"2. Wash subscription and upgraded washes (L3b, L3c)",d:()=>`Wash demand +${Math.round(D.uplift.wash*100)}%. Watch the tunnel: it becomes the busiest station.`,ids:["wash_h"]},
+ {t:"3. Lube: time standard and OEM and fleet demand (L4a, L4c)",d:()=>`Job time ${H.lube_min.today} → ${H.lube_min.plan} min while lube demand rises ${Math.round(D.uplift.lube*100)}%. Bays stay under half busy.`,ids:["lube_min","lube_h"]},
+ {t:"4. Sell the add-on and the wash after lube",d:()=>`Add-on ${Math.round(H.attach.today*100)}% → ${Math.round(H.attach.plan*100)}% of lube jobs; lube customers who wash ${Math.round(H.lube_then_wash.today*100)}% → ${Math.round(H.lube_then_wash.plan*100)}%. More value per visit, not more visits.`,ids:["attach","lw"]},
+ {t:"Plan at month 24",d:()=>{const a=TV(),b=PV();return `${fmt(a.txn,1)} → ${fmt(b.txn,1)} transactions an hour (+${Math.round((b.txn/a.txn-1)*100)}%), revenue +${Math.round((b.rev/a.rev-1)*100)}%. Next constraint: the tunnel wash at ${pct(b.u.wash)}.`},ids:[]}
+];
+function caption(i){const s=STEPS[i],c=document.getElementById("cap");c.hidden=false;
+  c.innerHTML=`<div class="s">${STEPS.map((_,k)=>`<i class="${k<=i?"on":""}"></i>`).join("")}<span style="margin-left:6px">Step ${i+1} of ${STEPS.length}</span></div><b>${esc(s.t)}</b><p>${esc(s.d())}</p>`}
+function startPlay(){
+  playing=true;for(const r of IN)document.getElementById(r[1]).value=r[6];preset="today";markPre();showOut();
+  if(speed===0){speed=1.5;document.querySelectorAll("#spd button").forEach(x=>x.setAttribute("aria-pressed",x.dataset.v==="1.5"))}
+  restart();let i=0;caption(0);baStrip();
+  const nextStep=()=>{i++;if(i>=STEPS.length){playing=false;baStrip();return}
+    SET(STEPS[i].ids);if(i===STEPS.length-1){preset="plan";markPre()}else{preset=null;markPre()}
+    showOut();Object.assign(cur,V());results();caption(i);ptimer=setTimeout(nextStep,i===STEPS.length-1?0:7000)};
+  ptimer=setTimeout(nextStep,6000);
+}
+function stopPlay(){document.getElementById("cap").hidden=true;if(!playing)return;playing=false;clearTimeout(ptimer);baStrip()}
+
+let last=performance.now(),acc=0;
+function loop(now){const dt=Math.min((now-last)/1000,.1);last=now;if(speed>0)tick(dt);render();acc+=dt;if(acc>.4){acc=0;results()}requestAnimationFrame(loop)}
+
+/* ---------- 10% test waterfall ---------- */
+const wf=D.deck.waterfall, base26=anc["FY 2026E non-fuel transactions (m)"], tgt=anc["FY 2027 target at +10% (m)"];
+const wfs=document.getElementById("wfs");
+function drawWF(){
+  const W=wfs.clientWidth,Hh=wfs.clientHeight,m={l:34,r:8,t:14,b:W<520?38:58};
+  const items=[{k:"2026E",v:base26,t:"base"},...wf.map(l=>({k:l.k,v:l.m,t:l.cc?"cc":"st",n:l.name})),{k:"2027E",v:0,t:"tot"}];
+  const total=base26+wf.reduce((s,l)=>s+l.m,0);items[items.length-1].v=total;
+  const y0=50,y1=Math.ceil(Math.max(total,tgt)+.5),Y=v=>m.t+(Hh-m.t-m.b)*(1-(v-y0)/(y1-y0)),bw=(W-m.l-m.r)/items.length;
+  const C={base:css("--mute"),tot:css("--mute"),cc:css("--amb"),st:css("--teal")};
+  let s="",run=base26;
+  for(let v=y0;v<=y1;v+=2)s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="${css("--line")}"/><text x="${m.l-6}" y="${Y(v)+4}" text-anchor="end" font-size="12" fill="${css("--mute")}">${v}</text>`;
+  items.forEach((it,i)=>{const x=m.l+i*bw+bw*.15,w=bw*.7;let top,bot;
+    if(it.t==="base"||it.t==="tot"){top=Y(it.v);bot=Y(y0)}else{top=Y(run+it.v);bot=Y(run);run+=it.v}
+    s+=`<rect x="${x}" y="${top}" width="${w}" height="${Math.max(bot-top,1)}" fill="${C[it.t]}"><title>${esc(it.k)} ${esc(it.n||"")}: ${fmt(it.v,2)}m</title></rect>`;
+    if(W>=520||i%2===0)s+=`<text x="${x+w/2}" y="${Hh-m.b+16}" text-anchor="middle" font-size="12" fill="${css("--mute")}">${esc(it.k)}</text>`;
+    if(it.t==="base"||it.t==="tot")s+=`<text x="${x+w/2}" y="${top-5}" text-anchor="middle" font-size="13" font-weight="700" fill="${css("--ink")}">${fmt(it.v,1)}</text>`;
+  });
+  s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(tgt)}" y2="${Y(tgt)}" stroke="${css("--ink")}" stroke-dasharray="6 5"/><text x="${m.l+6}" y="${Y(tgt)-6}" font-size="13" fill="${css("--ink")}">+10% target ${fmt(tgt,1)}m</text>`;
+  if(W>=520)s+=`<text x="${m.l}" y="${Hh-6}" font-size="12" fill="${css("--mute")}">L0 baseline · L1 store conversion · L2 new stations · L3a–c wash · L4a–c lube · L5–L7 QSR, Hubs, digital</text>`;
+  wfs.innerHTML=s;
+}
+const roWF=new ResizeObserver(drawWF);roWF.observe(wfs);
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change",drawWF);
+new MutationObserver(drawWF).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
+document.getElementById("split").innerHTML=[["Share of extra transactions",D.deck.cc_vol_share],["Share of extra revenue",D.deck.cc_rev_share]].map(([t,v])=>`<div class="row"><div class="h"><span>${t}</span><span class="num"><b>${Math.round(v*100)}%</b> car care</span></div><div class="sb"><span style="width:${v*100}%;background:var(--amb)">Car care</span><span style="width:${(1-v)*100}%;background:var(--teal)">Store, network, digital</span></div></div>`).join("");
+document.querySelector("#odds tbody").innerHTML=D.mc.map(m=>`<tr><td>${esc(m.scenario)}</td><td class="n num">+${m.p50}%</td><td class="n num">${m.prob_above_10}%</td></tr>`).join("");
+
+/* ---------- parc ---------- */
+const MX=[["parc","Parc today","ASSUMPTION"],["new","New-car sales, 9M 2026","PUBLIC"],["p2028","Parc 2028, projected","MODEL"]];
+document.getElementById("mixes").innerHTML=MX.map(([k,t,tag])=>`<div class="mixrow"><div class="hd"><span>${t}</span><span class="mute">${tag}</span></div><div class="stackbar">${D.mix[k].map((v,i)=>`<span style="width:${v}%;background:${SEGC[i]}" title="${esc(D.seg[i])} ${v}%">${v>=7?Math.round(v)+"%":""}</span>`).join("")}</div></div>`).join("")+`<div class="mute" style="font-size:13px">${D.seg.map((s,i)=>`<span style="white-space:nowrap;margin-right:10px"><i style="display:inline-block;width:10px;height:10px;background:${SEGC[i]};margin-right:4px"></i>${esc(s)}</span>`).join("")}</div>`;
+const chgNew=D.lube_idx.new/D.lube_idx.parc-1;
+document.getElementById("mixnote").textContent=`Chinese brands: about ${D.mix.parc[3]}% of the parc (assumed), ${D.mix.new[3]}% of new sales, about ${D.mix.p2028[3]}% of the parc by 2028 (${D.cn_2028.p10}–${D.cn_2028.p90}%). They come for lube about 40% less often (dealer warranty, more EVs), so lube demand per visitor slips ${fmt(-D.lube_chg_2028.base*100,1)}% by 2028 and ${fmt(-chgNew*100,1)}% once the parc looks like today's sales. Pick a brand mix above the twin to see it.`;
+const cname={UAE:"UAE",KSA:"Saudi Arabia",Egypt:"Egypt","Other GCC":"Rest of GCC"};
+document.getElementById("cty").innerHTML=D.countries.map(c=>`<div><b class="num">${fmt(c.parc,2)}m</b><span>${cname[c.c]} vehicles<br>${c.sites?fmt(c.sites)+" ADNOC car-care sites":"no ADNOC sites"}${c.comp?", "+fmt(c.comp)+" competitor":""}</span></div>`).join("");
+document.getElementById("ctynote").textContent=`UAE ${D.facts.uae_parc.v}m (Salik, Q3 2025), Saudi Arabia ${D.facts.ksa_parc.v}m (GASTAT 2025), Egypt ${D.facts.egypt_parc.v}m (CAPMAS 2025). In Saudi Arabia competitor car-care touchpoints outnumber ADNOC's about 40 to 1: car-care pods at DOCO stations are the opening.`;
+const pmax=Math.max(...D.pockets.map(p=>p.vps));
+document.getElementById("pk").innerHTML=[...D.pockets].sort((a,b)=>b.vps-a.vps).map(p=>`<span>${esc(p.p.split(" (")[0])}${p.pr==="P1"?'<span class="pr">P1</span>':""}</span><div class="bar"><span style="width:${p.vps/pmax*100}%;background:${p.pr==="P1"?"var(--amb)":"var(--teal)"}"></span></div><span class="v num">${fmt(p.vps,1)}${p.add?` <span class="mute">+${p.add}</span>`:""}</span>`).join("");
+
+/* ---------- levers and sources ---------- */
+const what={L3a:"Second tunnel: try a shorter tunnel cycle",L3b:"Upgraded washes: more wash demand",L3c:"Subscribers: more wash demand",L4a:"Lube job 30 → 25 min (FRT standard)",L4b:"Not at this hub: new lube modules elsewhere",L4c:"More lube demand from Nissan and fleets"};
+document.querySelector("#lev tbody").innerHTML=D.cc_levers.map(l=>`<tr><td data-l="Lever"><b>${esc(l.id)}</b> ${esc(l.name)}</td><td data-l="In the hub">${esc(what[l.id])}</td><td data-l="Owner">${esc(l.owner)}</td><td data-l="KPI, target">${esc(l.kpi)}<br><span class="mute">${esc(l.target)}</span></td><td data-l="Txns, m" class="n num">${fmt(l.txn_m,2)}</td><td data-l="AED m" class="n num">${fmt(l.aed_lo,0)}–${fmt(l.aed_hi,0)}<br><span class="mute">base ${fmt(l.aed,1)}</span></td><td data-l="Risk">${esc(l.risk)}</td></tr>`).join("");
+const F=D.facts;
+const S=[
+ ["PUBLIC",`UAE non-fuel transactions ${F.nfr_txn_9m26.v}m in 9M 2026 (+${F.nfr_txn_9m26_yoy.v}%), after +${F.nfr_txn_fy25_yoy.v}% in 2025; c-store conversion 25.7% (9M 2026) vs 26.6% (2025); UAE basket AED 22.7`,"ADNOC Distribution Q3/9M 2026 and Q4 2025 MD&A"],
+ ["PUBLIC",`${F.uae_car_wash_sites.v} UAE car wash and ${F.uae_lube_sites.v} lube sites, ${F.uae_tunnels.v} tunnels, ${F.uae_vic.v} inspection centres; parc UAE ${F.uae_parc.v}m, Saudi Arabia ${F.ksa_parc.v}m, Egypt ${F.egypt_parc.v}m`,"2025 Integrated Report; Q3 2026 MD&A; Salik, GASTAT, CAPMAS"],
+ ["PUBLIC","New-car share 9M 2026: Toyota 20.9%, Nissan 12.9%, Mitsubishi 10.6%, Jetour 8.0%, Jetour + BYD 12.6%; FY 2025 Toyota 24.4%, Nissan 14.1%","ZigWheels, 18 Nov 2026; Best Selling Cars Blog, 4 Feb 2026"],
+ ["MODEL","12 levers, 20,000-run Monte Carlo, 2026E 55.0m, target 60.5m, owners and AED ranges","My GCC touchpoint model (deck, Dec 2026)"],
+ ["DERIVED",`Hub demand split: wash ${Math.round(D.share.wash*100)}%, lube ${Math.round(D.share.lube*100)}%, inspection ${Math.round(D.share.vic*100)}% of car-care visits; plan adds wash +${Math.round(D.uplift.wash*100)}% (L3a–c) and lube +${Math.round(D.uplift.lube*100)}% (L4a, L4c)`,"adnoc_carcare_model.py v3 and the touchpoint model"],
+ ["DERIVED",`Forecourt: about ${fmt(D.fuel.store_txn_day)} Oasis store transactions and ${fmt(D.fuel.fuel_visits_day)} fuel visits a day per station (c-store revenue ÷ basket ÷ 389 UAE stores; ÷ 25.7% conversion)`,"Q3/9M 2026 MD&A, derived"],
+ ["ASSUMPTION",`Busiest hour 8% of the day (6–10%): ${fmt(D.fuel.fuel_h)} fuel customers (${D.fuel.fuel_h_range[0]}–${D.fuel.fuel_h_range[1]}); 12 fuelling positions, ${D.fuel.fill_min} min to fill and pay (3–6); ${Math.round(D.fuel.also_fuel*100)}% of car-care customers also fuel (25–60%); store conversion applied to every visitor`,"Check: one-hour forecourt count and stopwatch at 3 stations"],
+ ["ASSUMPTION",`Hub: ${H.arrivals_per_h} car-care arrivals in a busy hour (20–40); 4 lube bays, 2 tyre bays, 3 inspection lanes, 1 tunnel; store conversion of car-care visitors equal to c-store conversion`,"Check: one-hour count at a Hub site"],
+ ["ASSUMPTION",`Lube ${H.lube_min.today} → ${H.lube_min.plan} min; add-on ${Math.round(H.attach.today*100)}% → ${Math.round(H.attach.plan*100)}%; tunnel ${H.wash_gap_min} min a car; inspection ${H.vic_min} min; store visit 6 min`,"Check: mystery shop with stopwatch; tunnel cycle count"],
+ ["ASSUMPTION","Prices: wash AED 35 (29–60), lube AED 220 (180–280), add-on AED 180; inspection fees are not non-fuel retail and are left out of revenue","Check: price boards, mystery shop"],
+ ["ASSUMPTION","Parc today Toyota 28%, Nissan 20%, Mitsubishi 6%, Chinese 8% (5–12%), other 38%; Chinese lube propensity 0.6 (0.4–0.8) of Japanese","Check: badge count at 5 forecourts (500+ cars)"]
+];
+document.getElementById("src").innerHTML=S.map(([t,a,b])=>`<p><span class="${t==="ASSUMPTION"?"ta":"tk"}">${t}</span> ${esc(a)}<br><span class="mute" style="font-size:13px">${esc(b)}</span></p>`).join("")+`<p class="mute" style="font-size:13px">Re-check every figure against ADNOC Distribution's FY 2026 results (due about 10 Feb 2027) before use.</p>`;
+
+/* ---------- start ---------- */
+showOut();key();cur=V();restart();baStrip();
+if(matchMedia("(prefers-reduced-motion: reduce)").matches){speed=0;document.querySelectorAll("#spd button").forEach(x=>x.setAttribute("aria-pressed",x.dataset.v==="0"))}
+requestAnimationFrame(t=>{last=t;loop(t)});
+}
+</script>
+</body>
+</html>
