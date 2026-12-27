@@ -647,5 +647,19 @@ if(matchMedia("(prefers-reduced-motion: reduce)").matches){speed=0;document.quer
 requestAnimationFrame(t=>{last=t;loop(t)});
 }
 </script>
+<!-- self-running demo -->
+<script>
+/* Start "Play the plan" by itself when the station is on screen, unless the visitor has already touched the page. */
+(() => {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) return;
+  let touched = false; ['pointerdown', 'keydown'].forEach((n) => addEventListener(n, () => { touched = true; }, { capture: true, once: true }));
+  const seen = new IntersectionObserver((es) => {
+    if (!es.some((e) => e.isIntersecting)) return;
+    seen.disconnect(); setTimeout(() => { const b = document.getElementById('playb'); if (!touched && b.getAttribute('aria-pressed') !== 'true') b.click(); }, 2500);
+  }, { threshold: 0.3 });
+  seen.observe(document.getElementById('twin'));
+})();
+</script>
+<!-- /self-running demo -->
 </body>
 </html>
