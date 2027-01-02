@@ -1,5 +1,12 @@
 # Car Care Hub Twin
 
+## ▶ Play it live (no download needed)
+
+**[Open the Car Care Hub Twin in your browser](https://abhiscience.github.io/car-care-hub-twin/Car_Care_Hub_Twin.html)**
+
+Click, move the sliders and watch the site's transactions and revenue change.
+
+
 An interactive digital twin of an illustrative ADNOC-style fuel station with car care attached. It shows the 10% transaction test from my deck at site level: the Oasis store brings the transactions, car care brings the revenue.
 
 Independent outside-in view by Abhinav Sharma (candidate), built only on public information to Q3/9M 2026. Not ADNOC Distribution material. The site is illustrative, not a real station.
